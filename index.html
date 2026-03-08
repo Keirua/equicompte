@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tricount</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+      --spacing: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: var(--spacing);
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 24px;
+      text-align: center;
+      color: var(--primary);
+    }
+
+    h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: var(--spacing);
+      margin-bottom: var(--spacing);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .form-row input {
+      flex: 1;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.15s;
+      background: white;
+      color: var(--text);
+    }
+
+    input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+
+    input::placeholder { color: var(--muted); }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 500;
+      padding: 10px 16px;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    button:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+      width: 100%;
+    }
+
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      padding: 4px 8px;
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .btn-danger:hover { color: var(--danger-hover); }
+
+    .expense-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .expense-item:last-of-type { border-bottom: none; }
+
+    .expense-info { flex: 1; }
+
+    .expense-payer {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .expense-reason {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 2px;
+    }
+
+    .expense-amount {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--primary);
+      margin-right: 8px;
+    }
+
+    .expense-right {
+      display: flex;
+      align-items: center;
+    }
+
+    .total-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 12px;
+      margin-top: 4px;
+      border-top: 2px solid var(--border);
+      font-weight: 600;
+    }
+
+    .total-amount { color: var(--primary); font-size: 1.1rem; }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 20px 0;
+      font-size: 0.95rem;
+    }
+
+    .balance-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+
+    .balance-table th {
+      text-align: left;
+      padding: 6px 8px;
+      color: var(--muted);
+      font-weight: 500;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .balance-table td {
+      padding: 8px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .balance-table tr:last-child td { border-bottom: none; }
+
+    .balance-positive { color: #16a34a; font-weight: 600; }
+    .balance-negative { color: var(--danger); font-weight: 600; }
+    .balance-zero { color: var(--muted); }
+
+    .transfer-list { list-style: none; }
+
+    .transfer-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.95rem;
+    }
+
+    .transfer-item:last-child { border-bottom: none; }
+
+    .transfer-from { font-weight: 600; color: var(--danger); }
+    .transfer-to { font-weight: 600; color: #16a34a; }
+    .transfer-amount { font-weight: 700; color: var(--primary); margin-left: auto; }
+    .transfer-arrow { color: var(--muted); }
+
+    .section-hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Tricount</h1>
+
+    <!-- Form -->
+    <div class="card">
+      <h2>Ajouter une dépense</h2>
+      <div class="form-group">
+        <div class="form-row">
+          <input type="text" id="payer" placeholder="Payé par" list="payer-list" autocomplete="off">
+          <datalist id="payer-list"></datalist>
+          <input type="text" id="reason" placeholder="Raison">
+        </div>
+        <div class="form-row">
+          <input type="number" id="amount" placeholder="Montant (€)" min="0.01" step="0.01">
+          <button class="btn-primary" id="add-btn" style="flex:0 0 auto;width:auto">Ajouter</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Expense list -->
+    <div class="card">
+      <h2>Dépenses</h2>
+      <div id="expense-list"></div>
+    </div>
+
+    <!-- Solver -->
+    <div class="card" id="solver-section">
+      <h2>Soldes</h2>
+      <table class="balance-table" id="balance-table">
+        <thead>
+          <tr><th>Participant</th><th style="text-align:right">Payé</th><th style="text-align:right">Part</th><th style="text-align:right">Solde</th></tr>
+        </thead>
+        <tbody id="balance-body"></tbody>
+      </table>
+
+      <h2 style="margin-top:16px">Remboursements</h2>
+      <ul class="transfer-list" id="transfer-list"></ul>
+    </div>
+  </div>
+
+  <script>
+    // ── Storage ──────────────────────────────────────────────────────────────
+
+    function loadExpenses() {
+      try {
+        const raw = localStorage.getItem('tricount_expenses');
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveExpenses(expenses) {
+      try {
+        localStorage.setItem('tricount_expenses', JSON.stringify(expenses));
+      } catch {}
+    }
+
+    // ── State ─────────────────────────────────────────────────────────────────
+
+    let expenses = loadExpenses();
+
+    // ── Mutations ─────────────────────────────────────────────────────────────
+
+    function addExpense(payer, reason, amount) {
+      expenses.push({
+        id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+        payer: payer.trim(),
+        reason: reason.trim(),
+        amount: amount
+      });
+      saveExpenses(expenses);
+      render();
+    }
+
+    function deleteExpense(id) {
+      expenses = expenses.filter(e => e.id !== id);
+      saveExpenses(expenses);
+      render();
+    }
+
+    // ── Solver ────────────────────────────────────────────────────────────────
+
+    function solve(expenses) {
+      if (expenses.length === 0) return { balances: [], transfers: [] };
+
+      const participants = [...new Set(expenses.map(e => e.payer))].sort();
+      const totalPaid = {};
+      participants.forEach(p => totalPaid[p] = 0);
+      expenses.forEach(e => totalPaid[e.payer] += e.amount);
+
+      const total = expenses.reduce((s, e) => s + e.amount, 0);
+      const fairShare = total / participants.length;
+      const EPS = 0.005;
+
+      const balances = participants.map(p => ({
+        name: p,
+        paid: totalPaid[p],
+        share: fairShare,
+        balance: totalPaid[p] - fairShare
+      }));
+
+      // Greedy matching
+      const creditors = balances.filter(b => b.balance > EPS)
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map(b => ({ name: b.name, amount: b.balance }));
+      const debtors = balances.filter(b => b.balance < -EPS)
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map(b => ({ name: b.name, amount: -b.balance }));
+
+      const transfers = [];
+      let ci = 0, di = 0;
+
+      while (ci < creditors.length && di < debtors.length) {
+        const amount = Math.min(creditors[ci].amount, debtors[di].amount);
+        transfers.push({ from: debtors[di].name, to: creditors[ci].name, amount });
+        creditors[ci].amount -= amount;
+        debtors[di].amount -= amount;
+        if (creditors[ci].amount < EPS) ci++;
+        if (debtors[di].amount < EPS) di++;
+      }
+
+      return { balances, transfers };
+    }
+
+    // ── Rendering ─────────────────────────────────────────────────────────────
+
+    function renderList() {
+      const container = document.getElementById('expense-list');
+      if (expenses.length === 0) {
+        container.innerHTML = '<p class="empty-state">Aucune dépense pour l\'instant</p>';
+        return;
+      }
+
+      const total = expenses.reduce((s, e) => s + e.amount, 0);
+      const items = expenses.map(e => `
+        <div class="expense-item">
+          <div class="expense-info">
+            <div class="expense-payer">${esc(e.payer)}</div>
+            <div class="expense-reason">${esc(e.reason)}</div>
+          </div>
+          <div class="expense-right">
+            <span class="expense-amount">${e.amount.toFixed(2)} €</span>
+            <button class="btn-danger" data-id="${esc(e.id)}" title="Supprimer">×</button>
+          </div>
+        </div>
+      `).join('');
+
+      container.innerHTML = items + `
+        <div class="total-line">
+          <span>Total</span>
+          <span class="total-amount">${total.toFixed(2)} €</span>
+        </div>
+      `;
+    }
+
+    function renderSolver() {
+      const section = document.getElementById('solver-section');
+      if (expenses.length === 0) {
+        section.classList.add('section-hidden');
+        return;
+      }
+      section.classList.remove('section-hidden');
+
+      const { balances, transfers } = solve(expenses);
+
+      // Balance table
+      const tbody = document.getElementById('balance-body');
+      tbody.innerHTML = balances.map(b => {
+        const cls = b.balance > 0.005 ? 'balance-positive' : b.balance < -0.005 ? 'balance-negative' : 'balance-zero';
+        const sign = b.balance > 0.005 ? '+' : '';
+        return `
+          <tr>
+            <td>${esc(b.name)}</td>
+            <td style="text-align:right">${b.paid.toFixed(2)} €</td>
+            <td style="text-align:right">${b.share.toFixed(2)} €</td>
+            <td style="text-align:right" class="${cls}">${sign}${b.balance.toFixed(2)} €</td>
+          </tr>
+        `;
+      }).join('');
+
+      // Transfers
+      const list = document.getElementById('transfer-list');
+      if (transfers.length === 0) {
+        list.innerHTML = '<li class="transfer-item" style="color:var(--muted)">Tout est équilibré !</li>';
+      } else {
+        list.innerHTML = transfers.map(t => `
+          <li class="transfer-item">
+            <span class="transfer-from">${esc(t.from)}</span>
+            <span class="transfer-arrow">→</span>
+            <span class="transfer-to">${esc(t.to)}</span>
+            <span class="transfer-amount">${t.amount.toFixed(2)} €</span>
+          </li>
+        `).join('');
+      }
+    }
+
+    function renderDatalist() {
+      const names = [...new Set(expenses.map(e => e.payer))].sort();
+      document.getElementById('payer-list').innerHTML =
+        names.map(n => `<option value="${esc(n)}">`).join('');
+    }
+
+    function render() {
+      renderList();
+      renderSolver();
+      renderDatalist();
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+
+    function esc(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ── Events ────────────────────────────────────────────────────────────────
+
+    document.getElementById('add-btn').addEventListener('click', () => {
+      const payer = document.getElementById('payer').value.trim();
+      const reason = document.getElementById('reason').value.trim();
+      const amount = parseFloat(document.getElementById('amount').value);
+
+      if (!payer) { document.getElementById('payer').focus(); return; }
+      if (!reason) { document.getElementById('reason').focus(); return; }
+      if (!amount || amount <= 0) { document.getElementById('amount').focus(); return; }
+
+      addExpense(payer, reason, amount);
+
+      document.getElementById('reason').value = '';
+      document.getElementById('amount').value = '';
+      document.getElementById('payer').focus();
+    });
+
+    document.getElementById('expense-list').addEventListener('click', e => {
+      const btn = e.target.closest('[data-id]');
+      if (btn) deleteExpense(btn.dataset.id);
+    });
+
+    // Allow Enter key in amount field to submit
+    document.getElementById('amount').addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('add-btn').click();
+    });
+
+    // ── Init ──────────────────────────────────────────────────────────────────
+
+    render();
+  </script>
+</body>
+</html>
