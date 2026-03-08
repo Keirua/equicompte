@@ -309,41 +309,58 @@
     function solve(expenses) {
       if (expenses.length === 0) return { balances: [], transfers: [] };
 
+      // Work entirely in integer cents to avoid floating point issues
       const participants = [...new Set(expenses.map(e => e.payer))].sort();
-      const totalPaid = {};
-      participants.forEach(p => totalPaid[p] = 0);
-      expenses.forEach(e => totalPaid[e.payer] += e.amount);
+      const n = participants.length;
 
-      const total = expenses.reduce((s, e) => s + e.amount, 0);
-      const fairShare = total / participants.length;
-      const EPS = 0.005;
+      const paidCents = {};
+      participants.forEach(p => paidCents[p] = 0);
+      expenses.forEach(e => paidCents[e.payer] += Math.round(e.amount * 100));
 
-      const balances = participants.map(p => ({
+      const totalCents = Object.values(paidCents).reduce((s, v) => s + v, 0);
+
+      // Distribute cents evenly; first `rem` participants get one extra cent
+      const baseShare = Math.floor(totalCents / n);
+      const rem = totalCents % n;
+      const shareCents = participants.map((_, i) => baseShare + (i < rem ? 1 : 0));
+
+      const balanceCents = participants.map((p, i) => ({
         name: p,
-        paid: totalPaid[p],
-        share: fairShare,
-        balance: totalPaid[p] - fairShare
+        paidCents: paidCents[p],
+        shareCents: shareCents[i],
+        balanceCents: paidCents[p] - shareCents[i]
       }));
 
-      // Greedy matching
-      const creditors = balances.filter(b => b.balance > EPS)
+      // Greedy matching in integer cents
+      const creditors = balanceCents.filter(b => b.balanceCents > 0)
         .sort((a, b) => a.name.localeCompare(b.name))
-        .map(b => ({ name: b.name, amount: b.balance }));
-      const debtors = balances.filter(b => b.balance < -EPS)
+        .map(b => ({ name: b.name, amount: b.balanceCents }));
+      const debtors = balanceCents.filter(b => b.balanceCents < 0)
         .sort((a, b) => a.name.localeCompare(b.name))
-        .map(b => ({ name: b.name, amount: -b.balance }));
+        .map(b => ({ name: b.name, amount: -b.balanceCents }));
 
-      const transfers = [];
+      const transfersCents = [];
       let ci = 0, di = 0;
 
       while (ci < creditors.length && di < debtors.length) {
         const amount = Math.min(creditors[ci].amount, debtors[di].amount);
-        transfers.push({ from: debtors[di].name, to: creditors[ci].name, amount });
+        transfersCents.push({ from: debtors[di].name, to: creditors[ci].name, amount });
         creditors[ci].amount -= amount;
         debtors[di].amount -= amount;
-        if (creditors[ci].amount < EPS) ci++;
-        if (debtors[di].amount < EPS) di++;
+        if (creditors[ci].amount === 0) ci++;
+        if (debtors[di].amount === 0) di++;
       }
+
+      // Convert back to euros for display
+      const balances = balanceCents.map(b => ({
+        name: b.name,
+        paid: b.paidCents / 100,
+        share: b.shareCents / 100,
+        balance: b.balanceCents / 100
+      }));
+      const transfers = transfersCents.map(t => ({
+        from: t.from, to: t.to, amount: t.amount / 100
+      }));
 
       return { balances, transfers };
     }
